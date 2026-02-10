@@ -34,5 +34,7 @@ struct ParseError : std::runtime_error {
 
 Value parse(const std::string& input);
 std::string stringify(const Value& v);
+std::string stringify_pretty(const Value& v, int indent = 2);
+
 
 } // namespace json

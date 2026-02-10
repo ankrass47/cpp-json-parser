@@ -292,5 +292,57 @@ std::string stringify(const Value& v) {
   stringify_impl(oss, v);
   return oss.str();
 }
+static void indent_n(std::ostringstream& oss, int n) {
+  for (int i = 0; i < n; i++) oss << ' ';
+}
+
+static void stringify_pretty_impl(std::ostringstream& oss, const Value& v, int indent, int depth) {
+  const auto& d = v.data;
+
+  if (std::holds_alternative<Null>(d)) { oss << "null"; return; }
+  if (auto b = std::get_if<Bool>(&d)) { oss << (*b ? "true" : "false"); return; }
+  if (auto n = std::get_if<Number>(&d)) { oss << *n; return; }
+  if (auto s = std::get_if<String>(&d)) { stringify_string(oss, *s); return; }
+
+  if (auto a = std::get_if<Array>(&d)) {
+    if (a->empty()) { oss << "[]"; return; }
+    oss << "[\n";
+    for (size_t k = 0; k < a->size(); k++) {
+      indent_n(oss, (depth + 1) * indent);
+      stringify_pretty_impl(oss, (*a)[k], indent, depth + 1);
+      if (k + 1 < a->size()) oss << ",";
+      oss << "\n";
+    }
+    indent_n(oss, depth * indent);
+    oss << "]";
+    return;
+  }
+
+  if (auto o = std::get_if<Object>(&d)) {
+    if (o->empty()) { oss << "{}"; return; }
+    oss << "{\n";
+
+    size_t count = 0;
+    for (const auto& kv : *o) {   // works for std::map
+      indent_n(oss, (depth + 1) * indent);
+      stringify_string(oss, kv.first);
+      oss << ": ";
+      stringify_pretty_impl(oss, kv.second, indent, depth + 1);
+      if (++count < o->size()) oss << ",";
+      oss << "\n";
+    }
+
+    indent_n(oss, depth * indent);
+    oss << "}";
+    return;
+  }
+}
+
+std::string stringify_pretty(const Value& v, int indent) {
+  if (indent < 0) indent = 0;
+  std::ostringstream oss;
+  stringify_pretty_impl(oss, v, indent, 0);
+  return oss.str();
+}
 
 } // namespace json
